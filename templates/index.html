@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amazon Listing Analyzer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0f0f0f;
+            color: #f0f0f0;
+            min-height: 100vh;
+        }
+
+        header {
+            border-bottom: 1px solid #222;
+            padding: 20px 40px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        header .logo {
+            width: 32px;
+            height: 32px;
+            background: #FF9900;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 16px;
+            color: #000;
+        }
+
+        header h1 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        header span {
+            font-size: 12px;
+            color: #666;
+            margin-left: 4px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 60px 40px;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        .hero h2 {
+            font-size: 42px;
+            font-weight: 700;
+            line-height: 1.2;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, #fff 0%, #999 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            color: #666;
+            font-size: 16px;
+            max-width: 500px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        .input-card {
+            background: #161616;
+            border: 1px solid #222;
+            border-radius: 12px;
+            padding: 28px;
+            margin-bottom: 24px;
+        }
+
+        .input-card label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: #999;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        textarea {
+            width: 100%;
+            background: #0f0f0f;
+            border: 1px solid #2a2a2a;
+            border-radius: 8px;
+            color: #f0f0f0;
+            font-size: 14px;
+            line-height: 1.6;
+            padding: 16px;
+            resize: vertical;
+            min-height: 180px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #FF9900;
+        }
+
+        textarea::placeholder { color: #444; }
+
+        .btn {
+            width: 100%;
+            background: #FF9900;
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 700;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 16px;
+            letter-spacing: 0.3px;
+        }
+
+        .btn:hover { background: #e68a00; transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+        .btn:disabled { background: #333; color: #666; cursor: not-allowed; transform: none; }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 2px solid #222;
+            border-top-color: #FF9900;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .result-card {
+            display: none;
+            background: #161616;
+            border: 1px solid #222;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .result-header {
+            background: #1a1a1a;
+            border-bottom: 1px solid #222;
+            padding: 20px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .result-header h3 {
+            font-size: 14px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .score-badge {
+            background: #FF9900;
+            color: #000;
+            font-weight: 800;
+            font-size: 13px;
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+
+        .result-body {
+            padding: 28px;
+        }
+
+        .section {
+            margin-bottom: 28px;
+        }
+
+        .section-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #222;
+        }
+
+        .working .section-title { color: #4ade80; }
+        .weaknesses .section-title { color: #f87171; }
+        .quickwins .section-title { color: #FF9900; }
+        .rewrite .section-title { color: #60a5fa; }
+
+        .section-content {
+            font-size: 14px;
+            line-height: 1.7;
+            color: #ccc;
+            white-space: pre-wrap;
+        }
+
+        .raw-content {
+            font-size: 14px;
+            line-height: 1.7;
+            color: #ccc;
+            white-space: pre-wrap;
+        }
+
+        .error-msg {
+            display: none;
+            background: #1a0a0a;
+            border: 1px solid #3a1a1a;
+            border-radius: 8px;
+            padding: 16px 20px;
+            color: #f87171;
+            font-size: 14px;
+            margin-top: 16px;
+        }
+
+        .reset-btn {
+            background: transparent;
+            border: 1px solid #333;
+            color: #999;
+            border-radius: 6px;
+            padding: 8px 16px;
+            font-size: 13px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.2s;
+        }
+
+        .reset-btn:hover { border-color: #555; color: #fff; }
+
+        .examples {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .example-chip {
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 20px;
+            padding: 6px 14px;
+            font-size: 12px;
+            color: #888;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .example-chip:hover { border-color: #FF9900; color: #FF9900; }
+
+        footer {
+            text-align: center;
+            padding: 40px;
+            color: #333;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">A</div>
+    <h1>Listing Analyzer <span>powered by AI</span></h1>
+</header>
+
+<div class="container">
+    <div class="hero">
+        <h2>Brutal honest feedback on your Amazon listing</h2>
+        <p>Paste your product title, bullets, and description. Get a score, weaknesses, and rewritten copy in seconds.</p>
+    </div>
+
+    <div class="input-card">
+        <label>Paste your Amazon listing</label>
+        <textarea id="listingInput" placeholder="Title: Premium Stainless Steel Water Bottle...
+Bullet 1: LEAK PROOF LID...
+Description: Stay hydrated with our..."></textarea>
+        
+        <div class="examples">
+            <span style="font-size:12px;color:#555;align-self:center;">Try an example:</span>
+            <div class="example-chip" onclick="loadExample('bottle')">Water Bottle</div>
+            <div class="example-chip" onclick="loadExample('headphones')">Headphones</div>
+            <div class="example-chip" onclick="loadExample('supplement')">Supplement</div>
+        </div>
+
+        <button class="btn" id="analyzeBtn" onclick="analyze()">Analyze My Listing</button>
+        <div class="error-msg" id="errorMsg"></div>
+    </div>
+
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <p>Analyzing your listing...</p>
+    </div>
+
+    <div class="result-card" id="resultCard">
+        <div class="result-header">
+            <h3>Analysis Complete</h3>
+            <div class="score-badge" id="scoreBadge">—/10</div>
+        </div>
+        <div class="result-body">
+            <div id="parsedResult"></div>
+            <button class="reset-btn" onclick="reset()">Analyze another listing</button>
+        </div>
+    </div>
+</div>
+
+<footer>Built with Groq · llama-3.3-70b</footer>
+
+<script>
+const examples = {
+    bottle: `Title: Water Bottle 32oz Stainless Steel
+Bullet 1: KEEPS DRINKS COLD - Our bottle keeps drinks cold
+Bullet 2: LEAK PROOF - Has a leak proof lid
+Bullet 3: BPA FREE - Made without BPA
+Description: This is a great water bottle. It is made of stainless steel and keeps your drinks cold or hot. Buy it today!`,
+    headphones: `Title: Bluetooth Headphones Wireless Over Ear
+Bullet 1: GREAT SOUND QUALITY - These headphones have good sound
+Bullet 2: LONG BATTERY LIFE - 30 hour battery
+Bullet 3: COMFORTABLE - Soft ear cushions
+Description: These wireless headphones are perfect for music lovers. They connect via Bluetooth and have great battery life.`,
+    supplement: `Title: Vitamin D3 Supplement 5000 IU
+Bullet 1: HIGH POTENCY - 5000 IU per softgel
+Bullet 2: EASY ABSORPTION - Softgel form
+Bullet 3: QUALITY INGREDIENTS - Made in USA
+Description: Our Vitamin D3 supplement provides 5000 IU per serving to support bone health and immune function.`
+};
+
+function loadExample(type) {
+    document.getElementById('listingInput').value = examples[type];
+}
+
+function parseAndRender(text) {
+    const sections = {
+        score: '', working: '', weaknesses: '', quickwins: '',
+        rewrittenTitle: '', rewrittenBullet: ''
+    };
+
+    const scoreMatch = text.match(/SCORE:\s*(\d+\/10)/i);
+    if (scoreMatch) {
+        document.getElementById('scoreBadge').textContent = scoreMatch[1];
+    }
+
+    const sectionMap = [
+        { key: 'working', pattern: /WHAT'S WORKING:([\s\S]*?)(?=CRITICAL WEAKNESSES:|$)/i },
+        { key: 'weaknesses', pattern: /CRITICAL WEAKNESSES:([\s\S]*?)(?=QUICK WINS|$)/i },
+        { key: 'quickwins', pattern: /QUICK WINS[^:]*:([\s\S]*?)(?=REWRITTEN TITLE:|$)/i },
+        { key: 'rewrittenTitle', pattern: /REWRITTEN TITLE:([\s\S]*?)(?=REWRITTEN BULLET|$)/i },
+        { key: 'rewrittenBullet', pattern: /REWRITTEN BULLET[^:]*:([\s\S]*?)$/i },
+    ];
+
+    let parsed = false;
+    const html = [];
+
+    for (const s of sectionMap) {
+        const m = text.match(s.pattern);
+        if (m) {
+            parsed = true;
+            const content = m[1].trim();
+            const classMap = {
+                working: 'working', weaknesses: 'weaknesses',
+                quickwins: 'quickwins', rewrittenTitle: 'rewrite', rewrittenBullet: 'rewrite'
+            };
+            const titleMap = {
+                working: "What's Working",
+                weaknesses: 'Critical Weaknesses',
+                quickwins: 'Quick Wins — Fix These Today',
+                rewrittenTitle: 'Rewritten Title',
+                rewrittenBullet: 'Rewritten Bullet'
+            };
+            html.push(`<div class="section ${classMap[s.key]}">
+                <div class="section-title">${titleMap[s.key]}</div>
+                <div class="section-content">${content}</div>
+            </div>`);
+        }
+    }
+
+    if (!parsed) {
+        html.push(`<div class="raw-content">${text}</div>`);
+    }
+
+    document.getElementById('parsedResult').innerHTML = html.join('');
+}
+
+async function analyze() {
+    const listing = document.getElementById('listingInput').value.trim();
+    const btn = document.getElementById('analyzeBtn');
+    const loading = document.getElementById('loading');
+    const resultCard = document.getElementById('resultCard');
+    const errorMsg = document.getElementById('errorMsg');
+
+    errorMsg.style.display = 'none';
+    resultCard.style.display = 'none';
+
+    if (!listing) {
+        errorMsg.textContent = 'Please paste your Amazon listing first.';
+        errorMsg.style.display = 'block';
+        return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Analyzing...';
+    loading.style.display = 'block';
+
+    try {
+        const res = await fetch('/analyze', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ listing })
+        });
+
+        const data = await res.json();
+
+        if (data.error) {
+            errorMsg.textContent = data.error;
+            errorMsg.style.display = 'block';
+        } else {
+            parseAndRender(data.analysis);
+            resultCard.style.display = 'block';
+            resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    } catch (e) {
+        errorMsg.textContent = 'Something went wrong. Please try again.';
+        errorMsg.style.display = 'block';
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Analyze My Listing';
+        loading.style.display = 'none';
+    }
+}
+
+function reset() {
+    document.getElementById('listingInput').value = '';
+    document.getElementById('resultCard').style.display = 'none';
+    document.getElementById('scoreBadge').textContent = '—/10';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+document.getElementById('listingInput').addEventListener('keydown', function(e) {
+    if (e.ctrlKey && e.key === 'Enter') analyze();
+});
+</script>
+</body>
+</html>
